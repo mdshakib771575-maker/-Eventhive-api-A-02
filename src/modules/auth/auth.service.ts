@@ -1,9 +1,10 @@
 import { pool } from "../../config/db";
 import { jwtHelpers } from "../../utils/jwtHelpers";
 import { passwordHelpers } from "../../utils/passwordHelpers";
+import type { IUser } from "./auth.interface";
 
 
-const SignUp = async (payload: any) => {
+const SignUp = async (payload: IUser) => {
   const { name, email, role, password } = payload;
   const userRole = role ?? "attendee";
 
