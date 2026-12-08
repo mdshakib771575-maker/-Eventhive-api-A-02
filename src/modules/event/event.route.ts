@@ -12,5 +12,18 @@ eventRouter.post(
   eventController.createEvent
 );
 
+eventRouter.get("/",eventController.getAllEvents);
+
+eventRouter.get("/:id", eventController.getSingleEvent);
+
+eventRouter.patch(
+  "/:id",
+  authMiddleware.verifyToken,
+  authMiddleware.authorizedRoles("organizer"),
+  eventController.updateEvent,
+);
+
+
+
 
 export default eventRouter;
