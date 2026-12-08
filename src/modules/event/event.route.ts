@@ -16,6 +16,13 @@ eventRouter.get("/",eventController.getAllEvents);
 
 eventRouter.get("/:id", eventController.getSingleEvent);
 
+eventRouter.delete(
+  "/:id",
+  authMiddleware.verifyToken,
+  authMiddleware.authorizedRoles("organizer"),
+  eventController.deleteEvent,
+);
+
 eventRouter.patch(
   "/:id",
   authMiddleware.verifyToken,
