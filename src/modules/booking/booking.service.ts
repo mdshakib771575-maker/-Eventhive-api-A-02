@@ -10,17 +10,25 @@ const createBooking = async (
 ) => {
   const client = await pool.connect();
 
+  // 1 Validate ticket quantity
+  // 2 Find event and lock the row
+  // 3 Prevent organizer from booking their own event
+  // 4 Check available seats
+  // 5 Calculate total price
+  // 6 Update available seats
+  // 7 Create booking
+
   try {
     await client.query("BEGIN");
 
     const { event_id, tickets_booked } = payload;
 
-    // Validate ticket quantity
+    // 1 Validate ticket quantity
     if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) {
       throw new AppError("Tickets booked must be a positive integer", 400);
     }
 
-    // Find event and lock the row
+    // 2 Find event and lock the row
     const eventResult = await client.query(
       `SELECT id, organizer_id, price, available_seats
        FROM events
@@ -35,20 +43,20 @@ const createBooking = async (
 
     const event = eventResult.rows[0];
 
-    // Prevent organizer from booking their own event
+    // 3 Prevent organizer from booking their own event
     if (event.organizer_id === attendeeId) {
       throw new AppError("You cannot book your own event", 403);
     }
 
-    // Check available seats
+    // 4 Check available seats
     if (event.available_seats < tickets_booked) {
       throw new AppError("Not enough available seats", 400);
     }
 
-    // Calculate total price
+    // 5 Calculate total price
     const total_price = Number(event.price) * tickets_booked;
 
-    // Update available seats
+    // 6 Update available seats
     await client.query(
       `UPDATE events
        SET available_seats = available_seats - $1,
@@ -57,7 +65,7 @@ const createBooking = async (
       [tickets_booked, event_id],
     );
 
-    // Create booking
+    // 7 Create booking
     const bookingResult = await client.query(
       `INSERT INTO bookings (
         event_id,
@@ -88,6 +96,31 @@ const createBooking = async (
   }
 };
 
+const getMyBookings = async (userId: number) => {
+  const result = await pool.query(
+    `SELECT
+       b.id,
+       json_build_object(
+         'id', e.id,
+         'title', e.title,
+         'date', e.date,
+         'location', e.location
+       ) AS event,
+       b.tickets_booked,
+       b.total_price,
+       b.status,
+       b.created_at
+     FROM bookings b
+     JOIN events e ON b.event_id = e.id
+     WHERE b.attendee_id = $1
+     ORDER BY b.created_at DESC`,
+    [userId],
+  );
+
+  return result.rows;
+};
+
 export const bookingService = {
   createBooking,
+  getMyBookings
 };

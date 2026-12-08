@@ -11,4 +11,12 @@ bookingRouter.post(
     bookingController.createBooking,
 );
 
+bookingRouter.get(
+  "/",
+  authMiddleware.verifyToken,
+  bookingController.getMyBookings,
+);
+
+
+
 export default bookingRouter;
