@@ -120,7 +120,70 @@ const getMyBookings = async (userId: number) => {
   return result.rows;
 };
 
+
+const cancelBooking = async (bookingId: number, userId: number) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // 1. Find the booking
+    const bookingResult = await client.query(
+      `SELECT *
+       FROM bookings
+       WHERE id = $1
+       FOR UPDATE`,
+      [bookingId],
+    );
+
+    if (bookingResult.rows.length === 0) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    const booking = bookingResult.rows[0];
+
+    // 2. Check booking ownership
+    if (Number(booking.attendee_id) !== userId) {
+      throw new AppError("You can only cancel your own booking", 403);
+    }
+
+    // 3. Check booking status
+    if (booking.status !== "confirmed") {
+      throw new AppError("Booking is already cancelled", 400);
+    }
+
+    // 4. Restore available seats
+    await client.query(
+      `UPDATE events
+       SET available_seats = available_seats + $1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2`,
+      [booking.tickets_booked, booking.event_id],
+    );
+
+    // 5. Update booking status
+    const result = await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled',
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1
+       RETURNING *`,
+      [bookingId],
+    );
+
+    await client.query("COMMIT");
+
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 export const bookingService = {
   createBooking,
-  getMyBookings
+  getMyBookings,
+  cancelBooking
 };
