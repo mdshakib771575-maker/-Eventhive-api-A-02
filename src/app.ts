@@ -18,6 +18,8 @@ app.get("/", (req:Request, res:Response) => {
   res.send({ message: "Hello World!" });
 });
 
+
+
 app.use(globalErrorHandler);
 
 export default app;

@@ -3,21 +3,17 @@ import { authService } from "./auth.service";
 
 
 
-const SignUp = async (req:Request, res:Response) => {
-  try {
-    const result = await authService.SignUp(req.body);
 
-    res.send({
-      message: "User Registered Successfully",
-      data: result,
-    });
-  } catch (error: unknown) {
-    res.send({
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error,
-    });
-  }
+const SignUp = async (req: Request, res: Response) => {
+  const result = await authService.SignUp(req.body);
+
+  res.status(201).json({
+    success: true,
+    message: "User Registered Successfully",
+    data: result,
+  });
 };
+
 
 const Login = async (req:Request, res:Response)=>{
       try {
